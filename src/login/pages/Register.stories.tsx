@@ -296,6 +296,38 @@ export const WithMultivaluedValueError: Story = {
   }
 }
 
+/** A server error on a multivalued attribute has no fieldIndex and marks every value. */
+export const WithMultivaluedServerError: Story = {
+  render: () => (
+    <KcPageStory
+      kcContext={{
+        profile: {
+          attributesByName: {
+            nicknames: { ...nicknames, values: ["Ace", "Bee"] }
+          }
+        },
+        messagesPerField: {
+          existsError: (fieldName: string) => fieldName === "nicknames",
+          get: (fieldName: string) => (fieldName === "nicknames" ? "Nicknames are not allowed." : undefined)
+        },
+        "x-keycloakify": {
+          messages: {
+            "profile.attributes.nicknames": "Nicknames"
+          }
+        }
+      }}
+    />
+  ),
+  play: async ({ canvas }) => {
+    await expect(await canvas.findByText("Nicknames are not allowed.")).toBeVisible()
+    const inputs = canvas.getAllByRole("textbox", { name: "Nicknames" })
+    await expect(inputs).toHaveLength(2)
+    for (const input of inputs) {
+      await expect(input).toHaveAttribute("aria-invalid", "true")
+    }
+  }
+}
+
 export const WithNewsletter: Story = {
   render: () => (
     <KcPageStory
