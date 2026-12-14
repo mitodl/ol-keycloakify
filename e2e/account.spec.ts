@@ -1,6 +1,6 @@
 import type { Locator } from "@playwright/test"
-import { resetTestUser } from "./admin"
-import { TEST_USER } from "./constants"
+import { realmApi, resetTestUser } from "./admin"
+import { ACCOUNT_URL, TEST_USER } from "./constants"
 import { expect, signIn, test } from "./fixtures"
 
 /**
@@ -102,5 +102,29 @@ test.describe("personal info", () => {
 
     await page.reload()
     await expect(firstName).toHaveValue("Tested")
+  })
+})
+
+test.describe("dark mode", () => {
+  test.use({ colorScheme: "dark" })
+
+  test.afterEach(async () => {
+    await realmApi("PUT", "", { attributes: { darkMode: "true" } })
+  })
+
+  // Keycloak 26.8 made darkMode a required field of the account console's environment.
+  test("follows the browser's color scheme unless the realm turns dark mode off", async ({
+    page
+  }) => {
+    const root = page.locator("html")
+    await expect(root).toHaveClass(/\bpf-v5-theme-dark\b/)
+
+    await realmApi("PUT", "", { attributes: { darkMode: "false" } })
+    // Through Keycloak again: the dev server page carries the kcContext it was sent.
+    await page.goto(ACCOUNT_URL)
+    await expect(
+      page.getByRole("heading", { name: "Personal info", level: 1 })
+    ).toBeVisible()
+    await expect(root).not.toHaveClass(/\bpf-v5-theme-dark\b/)
   })
 })
