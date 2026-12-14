@@ -9,12 +9,15 @@ import { ACCOUNT_DEV_SERVER_URL, KEYCLOAK_URL, REALM, TEST_USER } from "./consta
  *
  * Mirrors create_organization_browser_flows in ol-infrastructure
  * (src/ol_infrastructure/substructure/keycloak/org_flows.py) and the realm settings in
- * olapps.py, minus has-credential-authenticator: the ol-spi jar in keycloak-resources
- * predates it, and it only turns away users with no credential.
+ * olapps.py, with two steps left out. has-credential-authenticator is missing from the
+ * ol-spi jar in keycloak-resources; it sends an unknown address to registration and a
+ * user without a credential to a password reset, which the test user never is. The
+ * conditional OTP subflow only applies to users who have set up OTP.
  */
 const FLOW_ALIAS = "ol-e2e-browser"
 const FORMS_ALIAS = "ol-e2e-browser-forms"
 const DEV_SERVER_TIMEOUT_MS = 120_000
+const DEV_SERVER_PROBE_TIMEOUT_MS = 5_000
 
 type Execution = {
   id: string
@@ -51,7 +54,9 @@ async function adminToken(): Promise<string> {
 async function waitForDevServer() {
   const deadline = Date.now() + DEV_SERVER_TIMEOUT_MS
   while (Date.now() < deadline) {
-    const response = await fetch(ACCOUNT_DEV_SERVER_URL).catch(() => undefined)
+    const response = await fetch(ACCOUNT_DEV_SERVER_URL, {
+      signal: AbortSignal.timeout(DEV_SERVER_PROBE_TIMEOUT_MS)
+    }).catch(() => undefined)
     if (response?.ok) {
       return
     }
@@ -145,8 +150,8 @@ export default async function globalSetup() {
   })
 
   // The organization authenticator steps aside in a realm with no organizations, which
-  // would drop the flow straight to the password form with no user. olapps has one per
-  // SSO domain (Touchstone for mit.edu).
+  // would drop the flow straight to the password form with no user. This stands in for
+  // olapps' MIT organization.
   const organizations = (await admin(
     "GET",
     "/organizations?search=mit&exact=true"
@@ -169,10 +174,37 @@ export default async function globalSetup() {
     attributes: profile.attributes.filter(attribute => attribute.name !== "favourite_pet")
   })
 
-  // account.spec.ts edits the first name, and the password page greets the user by name.
-  const [testUser] = (await admin(
-    "GET",
-    `/users?email=${encodeURIComponent(TEST_USER.email)}&exact=true`
-  )) as { id: string }[]
-  await admin("PUT", `/users/${testUser.id}`, { firstName: "Test", lastName: "User" })
+  // A user of our own rather than keycloakify's testuser: in an email-as-username realm,
+  // updating testuser renames it to its email, and start-keycloak's realm backup then
+  // adds a second testuser with the same id, which Keycloak refuses to import on the
+  // next start. Reset on every run because account.spec.ts edits the first name, and
+  // the password page greets the user by name.
+  const user = {
+    username: TEST_USER.email,
+    email: TEST_USER.email,
+    emailVerified: true,
+    enabled: true,
+    firstName: TEST_USER.firstName,
+    lastName: TEST_USER.lastName,
+    requiredActions: []
+  }
+  const findUser = async () =>
+    (
+      (await admin(
+        "GET",
+        `/users?email=${encodeURIComponent(TEST_USER.email)}&exact=true`
+      )) as { id: string }[]
+    )[0]
+  if ((await findUser()) === undefined) {
+    await admin("POST", "/users", user)
+  }
+  const { id } = await findUser()
+  // Creating the user adds the realm's default required actions (accepting the terms),
+  // whatever requiredActions the request names; the update clears them.
+  await admin("PUT", `/users/${id}`, user)
+  await admin("PUT", `/users/${id}/reset-password`, {
+    type: "password",
+    value: TEST_USER.password,
+    temporary: false
+  })
 }

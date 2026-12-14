@@ -8,8 +8,7 @@ import { ACCOUNT_URL, TEST_USER } from "./constants"
 const TOLERATED_CONSOLE_ERRORS: { pattern: RegExp; reason: string }[] = [
   {
     pattern: /unique "key" prop[\s\S]*It was passed a child from DeviceActivity\./,
-    reason:
-      "Upstream DeviceActivity renders a list without keys, in both 26.7.0 and 26.8.2."
+    reason: "keycloak-account-ui's DeviceActivity renders a list without keys."
   }
 ]
 

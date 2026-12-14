@@ -1,21 +1,51 @@
+import type { Locator } from "@playwright/test"
+import { TEST_USER } from "./constants"
 import { expect, signIn, test } from "./fixtures"
 
-/** The account console sections we ship, by where they sit in the sidebar. */
-const SECTIONS = [
-  { nav: ["Personal info"], heading: "Personal info", path: "/" },
+/**
+ * The account console sections we ship, by where they sit in the sidebar. Each page
+ * shows its title before its data loads, so every section also names a row that only
+ * renders once the page has fetched and listed what belongs to the test user.
+ */
+const SECTIONS: {
+  nav: string[]
+  heading: string | RegExp
+  path: string
+  content: (main: Locator) => Locator
+}[] = [
+  {
+    nav: ["Personal info"],
+    heading: "Personal info",
+    path: "/",
+    content: main => main.getByRole("textbox", { name: "Email" })
+  },
   {
     nav: ["Account security", "Signing in"],
     heading: "Signing in",
-    path: "/account-security/signing-in"
+    path: "/account-security/signing-in",
+    content: main => main.getByRole("listitem").filter({ hasText: "My password" })
   },
   {
     nav: ["Account security", "Device activity"],
     heading: "Device activity",
-    path: "/account-security/device-activity"
+    path: "/account-security/device-activity",
+    content: main => main.getByText("Current session")
   },
-  // The page is titled "Application" in the release built on Keycloak 26.7.
-  { nav: ["Applications"], heading: /^Applications?$/, path: "/applications" }
+  {
+    nav: ["Applications"],
+    // The page is titled "Application" in the release built on Keycloak 26.7.
+    heading: /^Applications?$/,
+    path: "/applications",
+    content: main => main.getByRole("listitem").filter({ hasText: "Account Console" })
+  }
 ]
+
+async function expectSection(main: Locator, section: (typeof SECTIONS)[number]) {
+  await expect(
+    main.getByRole("heading", { name: section.heading, level: 1 })
+  ).toBeVisible()
+  await expect(section.content(main)).toBeVisible()
+}
 
 test.beforeEach(async ({ page }) => {
   await signIn(page)
@@ -37,11 +67,7 @@ test("reaches every section from the sidebar", async ({ page }) => {
         }
       }
     }
-    const main = page.getByRole("main")
-    await expect(
-      main.getByRole("heading", { name: section.heading, level: 1 })
-    ).toBeVisible()
-    await expect(main).not.toBeEmpty()
+    await expectSection(page.getByRole("main"), section)
     await expect(page).toHaveURL(
       new RegExp(`/account${section.path === "/" ? "/?$" : section.path}`)
     )
@@ -53,23 +79,25 @@ for (const section of SECTIONS) {
     const url = new URL(page.url())
     url.pathname = `${url.pathname.replace(/\/$/, "")}${section.path === "/" ? "" : section.path}`
     await page.goto(url.href)
-    await expect(
-      page.getByRole("main").getByRole("heading", { name: section.heading, level: 1 })
-    ).toBeVisible()
+    await expectSection(page.getByRole("main"), section)
   })
 }
 
 test("saves a change to personal info", async ({ page }) => {
+  await expect(page.getByRole("textbox", { name: "Email" })).toHaveValue(TEST_USER.email)
   const firstName = page.getByRole("textbox", { name: "First name" })
-  await firstName.fill("Tested")
-  await page.getByRole("button", { name: "Save" }).click()
-  await expect(page.getByText("Your account has been updated.")).toBeVisible()
+  const save = async (value: string) => {
+    await firstName.fill(value)
+    await page.getByRole("button", { name: "Save" }).click()
+    await expect(page.getByText("Your account has been updated.")).toBeVisible()
+  }
 
-  await page.reload()
-  await expect(firstName).toHaveValue("Tested")
-
-  // The password page greets the user by this name in the tests that follow.
-  await firstName.fill("Test")
-  await page.getByRole("button", { name: "Save" }).click()
-  await expect(page.getByText("Your account has been updated.")).toBeVisible()
+  await save("Tested")
+  try {
+    await page.reload()
+    await expect(firstName).toHaveValue("Tested")
+  } finally {
+    // The password page greets the user by this name in the tests that follow.
+    await save(TEST_USER.firstName)
+  }
 })

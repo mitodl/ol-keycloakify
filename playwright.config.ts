@@ -18,6 +18,9 @@ export default defineConfig({
   retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI ? [["github"], ["html", { open: "never" }]] : "list",
   timeout: ONE_MINUTE_MS,
+  // The first visit to each account console route waits on the Vite dev server
+  // compiling it.
+  expect: { timeout: 15_000 },
   use: {
     baseURL: KEYCLOAK_URL,
     trace: "retain-on-failure",
