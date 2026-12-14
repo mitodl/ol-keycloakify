@@ -1,5 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite"
+import { expect } from "storybook/test"
 import { createKcPageStory } from "../KcPageStory"
+import { getSubmissions } from "../storySubmissions"
 
 const { KcPageStory } = createKcPageStory({ pageId: "login-update-password.ftl" })
 
@@ -13,7 +15,19 @@ export default meta
 type Story = StoryObj<typeof meta>
 
 export const Default: Story = {
-  render: () => <KcPageStory kcContext={{}} />
+  render: () => <KcPageStory kcContext={{}} />,
+  play: async ({ canvas, userEvent }) => {
+    await expect(await canvas.findByRole("heading", { name: "Create a new password" })).toBeVisible()
+    await userEvent.type(canvas.getByLabelText("New Password"), "correct horse")
+    await userEvent.type(canvas.getByLabelText("Confirm password"), "correct horse")
+    await expect(canvas.queryByRole("button", { name: "Cancel" })).toBeNull()
+    await userEvent.click(canvas.getByRole("button", { name: "Next" }))
+
+    const [submission] = getSubmissions()
+    await expect(submission.fields.get("password-new")).toBe("correct horse")
+    await expect(submission.fields.get("password-confirm")).toBe("correct horse")
+    await expect(submission.fields.has("cancel-aia")).toBe(false)
+  }
 }
 
 /**
@@ -36,7 +50,12 @@ export const WithPasswordError: Story = {
         isAppInitiatedAction: false
       }}
     />
-  )
+  ),
+  play: async ({ canvas }) => {
+    await expect(await canvas.findByLabelText("New Password")).toHaveAttribute("aria-invalid", "true")
+    await expect(canvas.getByLabelText("Confirm password")).toHaveAttribute("aria-invalid", "false")
+    await expect(canvas.getByText("Password must be at least 8 characters long.")).toBeVisible()
+  }
 }
 
 /**
@@ -59,7 +78,11 @@ export const WithPasswordConfirmError: Story = {
         isAppInitiatedAction: false
       }}
     />
-  )
+  ),
+  play: async ({ canvas }) => {
+    await expect(await canvas.findByLabelText("Confirm password")).toHaveAttribute("aria-invalid", "true")
+    await expect(canvas.getByText("Passwords do not match.")).toBeVisible()
+  }
 }
 
 /**
@@ -78,5 +101,12 @@ export const WithAppInitiatedAction: Story = {
         isAppInitiatedAction: true
       }}
     />
-  )
+  ),
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(await canvas.findByRole("button", { name: "Cancel" }))
+
+    const [submission] = getSubmissions()
+    await expect(submission.action).toBe("/mock-login-action")
+    await expect(submission.fields.get("cancel-aia")).toBe("true")
+  }
 }
