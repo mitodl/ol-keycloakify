@@ -255,6 +255,47 @@ export const WithTextarea: Story = {
   }
 }
 
+const nicknames = {
+  name: "nicknames",
+  displayName: "${profile.attributes.nicknames}",
+  validators: {},
+  annotations: {},
+  multivalued: true,
+  required: false,
+  readOnly: false
+} satisfies Attribute
+
+/** An invalid value of a multivalued attribute marks only its own input. */
+export const WithMultivaluedValueError: Story = {
+  render: () => (
+    <KcPageStory
+      kcContext={{
+        profile: {
+          attributesByName: {
+            nicknames: {
+              ...nicknames,
+              validators: { length: { max: "3", "ignore.empty.value": true } },
+              values: ["Ace", "Beatrice"]
+            }
+          }
+        },
+        "x-keycloakify": {
+          messages: {
+            "profile.attributes.nicknames": "Nicknames"
+          }
+        }
+      }}
+    />
+  ),
+  play: async ({ canvas, userEvent }) => {
+    const [first, second] = await canvas.findAllByRole("textbox", { name: "Nicknames" })
+    await userEvent.click(second)
+    await userEvent.tab()
+    await waitFor(() => expect(second).toHaveAttribute("aria-invalid", "true"))
+    await expect(first).toHaveAttribute("aria-invalid", "false")
+  }
+}
+
 export const WithNewsletter: Story = {
   render: () => (
     <KcPageStory
