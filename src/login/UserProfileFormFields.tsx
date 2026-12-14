@@ -354,7 +354,7 @@ function BaseInputTag(
         {...Object.fromEntries(Object.entries(attribute.html5DataAnnotations ?? {}).map(([key, value]) => [`data-${key}`, value]))}
         // smoot-design spreads InputProps onto the wrapper <div>; `error` is what reaches
         // the <input> as aria-invalid.
-        error={displayableErrors.length !== 0}
+        error={displayableErrors.some(error => error.fieldIndex === fieldIndex)}
         InputProps={{
           autoComplete: attribute.autocomplete
         }}
