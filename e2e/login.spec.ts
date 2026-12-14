@@ -86,11 +86,6 @@ test("registers a new account through our registration page", async ({ page }) =
   await page.getByLabel("Confirm password", { exact: true }).fill("correct horse battery")
   await signUp.click()
 
-  // The test realm makes accepting the terms a default required action, which olapps
-  // does not, but the page is still ours to render.
-  await expect(page.getByRole("heading", { name: "Terms and Conditions" })).toBeVisible()
-  await page.getByRole("button", { name: "Accept" }).click()
-
   await expect(
     page.getByRole("heading", { name: "Personal info", level: 1 })
   ).toBeVisible()

@@ -1,5 +1,5 @@
 import type { Locator } from "@playwright/test"
-import { createAdmin, resetTestUser } from "./admin"
+import { resetTestUser } from "./admin"
 import { TEST_USER } from "./constants"
 import { expect, signIn, test } from "./fixtures"
 
@@ -88,7 +88,7 @@ test.describe("personal info", () => {
   // The password page greets the user by name in the tests that follow, so put the name
   // back however this test ends, without depending on the page that may have broken.
   test.afterEach(async () => {
-    await resetTestUser(await createAdmin())
+    await resetTestUser()
   })
 
   test("saves a change to personal info", async ({ page }) => {

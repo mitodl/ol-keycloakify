@@ -1,5 +1,5 @@
 import { defineConfig, devices } from "@playwright/test"
-import { KEYCLOAK_URL, REALM } from "./e2e/constants"
+import { KEYCLOAK_URL } from "./e2e/constants"
 
 // The Keycloak release we deploy: KEYCLOAK_VERSION in ol-infrastructure's
 // src/bridge/lib/versions.py. Bump both together.
@@ -31,7 +31,7 @@ export default defineConfig({
     // Builds the theme jar (Maven), starts Keycloak in Docker with it, and serves the
     // account console from a Vite dev server on 5173.
     command: `keycloakify start-keycloak --keycloak-version ${KEYCLOAK_VERSION}`,
-    url: `${KEYCLOAK_URL}/realms/${REALM}`,
+    url: `${KEYCLOAK_URL}/realms/master`,
     reuseExistingServer: !process.env.CI,
     // The first run pulls the Keycloak image and the Maven dependencies.
     timeout: 10 * ONE_MINUTE_MS,
