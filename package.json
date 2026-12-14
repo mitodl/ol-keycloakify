@@ -89,7 +89,7 @@
     "@mitodl/smoot-design/zod": "^4.6.6",
     "dompurify": "^3.5.0",
     "jsx-email/postcss": "8.5.34",
-    "jsx-email/react-router-dom": "7.18.2",
+    "jsx-email/react-router-dom": "7.18.7",
     "jsx-email/vite": "8.4.2",
     "node-gyp/undici": "^8.14.1",
     "speech-rule-engine/@xmldom/xmldom": "0.9.12"
