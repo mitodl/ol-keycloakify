@@ -90,8 +90,8 @@
     "jsx-email/postcss": "8.5.32",
     "jsx-email/react-router-dom": "7.18.2",
     "jsx-email/vite": "8.4.2",
-    "node-gyp/undici": "^8.12.2",
-    "posthog-js/dompurify": "^3.4.17",
+    "node-gyp/undici": "^8.14.1",
+    "posthog-js/dompurify": "^3.5.0",
     "speech-rule-engine/@xmldom/xmldom": "0.9.12"
   }
 }
