@@ -1,4 +1,5 @@
-import { ACCOUNT_DEV_SERVER_URL, KEYCLOAK_URL, REALM, TEST_USER } from "./constants"
+import { createAdmin, resetTestUser } from "./admin"
+import { ACCOUNT_DEV_SERVER_URL } from "./constants"
 
 /**
  * `keycloakify start-keycloak` imports a stock test realm, whose browser flow shows
@@ -26,30 +27,9 @@ type Execution = {
   requirement: string
 }
 
-async function adminToken(): Promise<string> {
-  const response = await fetch(
-    `${KEYCLOAK_URL}/realms/master/protocol/openid-connect/token`,
-    {
-      method: "POST",
-      body: new URLSearchParams({
-        grant_type: "password",
-        client_id: "admin-cli",
-        username: "admin",
-        password: "admin"
-      })
-    }
-  )
-  if (!response.ok) {
-    throw new Error(
-      `Keycloak admin login failed: ${response.status} ${await response.text()}`
-    )
-  }
-  return ((await response.json()) as { access_token: string }).access_token
-}
-
 /**
  * Playwright's webServer waits for Keycloak only. The account console redirects to the
- * Vite dev server, which start-keycloak brings up on its own schedule.
+ * Vite dev server, which that readiness check doesn't cover.
  */
 async function waitForDevServer() {
   const deadline = Date.now() + DEV_SERVER_TIMEOUT_MS
@@ -69,23 +49,7 @@ async function waitForDevServer() {
 
 export default async function globalSetup() {
   await waitForDevServer()
-  const token = await adminToken()
-
-  async function admin(method: string, path: string, body?: unknown) {
-    const response = await fetch(`${KEYCLOAK_URL}/admin/realms/${REALM}${path}`, {
-      method,
-      headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-      body: body === undefined ? undefined : JSON.stringify(body)
-    })
-    if (!response.ok) {
-      throw new Error(
-        `${method} ${path} failed: ${response.status} ${await response.text()}`
-      )
-    }
-    return response.status === 204 || response.headers.get("content-length") === "0"
-      ? undefined
-      : response.json()
-  }
+  const admin = await createAdmin()
 
   // Rebuild the flow on every run, so a run against a reused container starts from the
   // same state. A bound flow cannot be deleted, so unbind it first.
@@ -174,37 +138,5 @@ export default async function globalSetup() {
     attributes: profile.attributes.filter(attribute => attribute.name !== "favourite_pet")
   })
 
-  // A user of our own rather than keycloakify's testuser: in an email-as-username realm,
-  // updating testuser renames it to its email, and start-keycloak's realm backup then
-  // adds a second testuser with the same id, which Keycloak refuses to import on the
-  // next start. Reset on every run because account.spec.ts edits the first name, and
-  // the password page greets the user by name.
-  const user = {
-    username: TEST_USER.email,
-    email: TEST_USER.email,
-    emailVerified: true,
-    enabled: true,
-    firstName: TEST_USER.firstName,
-    lastName: TEST_USER.lastName,
-    requiredActions: []
-  }
-  const findUser = async () =>
-    (
-      (await admin(
-        "GET",
-        `/users?email=${encodeURIComponent(TEST_USER.email)}&exact=true`
-      )) as { id: string }[]
-    )[0]
-  if ((await findUser()) === undefined) {
-    await admin("POST", "/users", user)
-  }
-  const { id } = await findUser()
-  // Creating the user adds the realm's default required actions (accepting the terms),
-  // whatever requiredActions the request names; the update clears them.
-  await admin("PUT", `/users/${id}`, user)
-  await admin("PUT", `/users/${id}/reset-password`, {
-    type: "password",
-    value: TEST_USER.password,
-    temporary: false
-  })
+  await resetTestUser(admin)
 }

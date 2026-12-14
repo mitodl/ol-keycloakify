@@ -1,4 +1,5 @@
 import type { Locator } from "@playwright/test"
+import { createAdmin, resetTestUser } from "./admin"
 import { TEST_USER } from "./constants"
 import { expect, signIn, test } from "./fixtures"
 
@@ -83,21 +84,23 @@ for (const section of SECTIONS) {
   })
 }
 
-test("saves a change to personal info", async ({ page }) => {
-  await expect(page.getByRole("textbox", { name: "Email" })).toHaveValue(TEST_USER.email)
-  const firstName = page.getByRole("textbox", { name: "First name" })
-  const save = async (value: string) => {
-    await firstName.fill(value)
+test.describe("personal info", () => {
+  // The password page greets the user by name in the tests that follow, so put the name
+  // back however this test ends, without depending on the page that may have broken.
+  test.afterEach(async () => {
+    await resetTestUser(await createAdmin())
+  })
+
+  test("saves a change to personal info", async ({ page }) => {
+    await expect(page.getByRole("textbox", { name: "Email" })).toHaveValue(
+      TEST_USER.email
+    )
+    const firstName = page.getByRole("textbox", { name: "First name" })
+    await firstName.fill("Tested")
     await page.getByRole("button", { name: "Save" }).click()
     await expect(page.getByText("Your account has been updated.")).toBeVisible()
-  }
 
-  await save("Tested")
-  try {
     await page.reload()
     await expect(firstName).toHaveValue("Tested")
-  } finally {
-    // The password page greets the user by this name in the tests that follow.
-    await save(TEST_USER.firstName)
-  }
+  })
 })
