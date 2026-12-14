@@ -283,7 +283,9 @@ function BaseInputTag(
     <>
       <StyledTextField
         size="medium"
-        id={attribute.name}
+        // Each value of a multivalued attribute needs its own id, or every label points at
+        // the first input and the rest have no accessible name.
+        id={fieldIndex === undefined ? attribute.name : `${attribute.name}-${fieldIndex + 1}`}
         name={attribute.name}
         label={label}
         type={(() => {
@@ -354,7 +356,9 @@ function BaseInputTag(
         {...Object.fromEntries(Object.entries(attribute.html5DataAnnotations ?? {}).map(([key, value]) => [`data-${key}`, value]))}
         // smoot-design spreads InputProps onto the wrapper <div>; `error` is what reaches
         // the <input> as aria-invalid.
-        error={displayableErrors.some(error => error.fieldIndex === fieldIndex)}
+        // An error without a fieldIndex (a server error, or "required" on a multivalued
+        // attribute) applies to every value.
+        error={displayableErrors.some(error => error.fieldIndex === undefined || error.fieldIndex === fieldIndex)}
         InputProps={{
           autoComplete: attribute.autocomplete
         }}
