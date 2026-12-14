@@ -95,7 +95,10 @@ export const WithEmailFromLogin: Story = {
   }
 }
 
-/** update-email.ftl shares the form fields; the user's current address must not be replaced. */
+/**
+ * The form can arrive with an address already filled in (update-email.ftl renders the same
+ * fields with the user's current one), and the prefill must not replace it.
+ */
 export const WithEmailFromLoginAndExistingValue: Story = {
   beforeEach: () => {
     sessionStorage.setItem("email", "from.login@example.com")
@@ -215,6 +218,40 @@ export const WithFavoritePet: Story = {
     await expect(canvas.getByRole("option", { name: "Loyal Dog" })).toHaveValue("dog")
     await userEvent.selectOptions(select, "dog")
     await expect(select).toHaveValue("dog")
+  }
+}
+
+export const WithTextarea: Story = {
+  render: () => (
+    <KcPageStory
+      kcContext={{
+        profile: {
+          attributesByName: {
+            bio: {
+              name: "bio",
+              displayName: "${profile.attributes.bio}",
+              validators: {},
+              annotations: {
+                inputType: "textarea"
+              },
+              required: false,
+              readOnly: false
+            } satisfies Attribute
+          }
+        },
+        "x-keycloakify": {
+          messages: {
+            "profile.attributes.bio": "About you"
+          }
+        }
+      }}
+    />
+  ),
+  play: async ({ canvas, userEvent }) => {
+    const textarea = await canvas.findByRole("textbox", { name: "About you" })
+    await expect(textarea.tagName).toBe("TEXTAREA")
+    await userEvent.type(textarea, "Learner")
+    await expect(textarea).toHaveValue("Learner")
   }
 }
 
