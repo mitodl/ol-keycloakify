@@ -39,8 +39,7 @@ export default function LoginPassword(props: PageProps<Extract<KcContext, { page
               type="password"
               fullWidth
               InputProps={{
-                autoComplete: "on",
-                "aria-invalid": messagesPerField.existsError("password")
+                autoComplete: "on"
               }}
               errorText={messagesPerField.get("password")}
               error={messagesPerField.existsError("password")}

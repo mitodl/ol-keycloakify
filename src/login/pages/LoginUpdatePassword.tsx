@@ -28,8 +28,7 @@ export default function LoginUpdatePassword(props: PageProps<Extract<KcContext, 
           fullWidth
           InputProps={{
             autoFocus: true,
-            autoComplete: "new-password",
-            "aria-invalid": messagesPerField.existsError("password", "password-confirm")
+            autoComplete: "new-password"
           }}
           errorText={messagesPerField.get("password")}
           error={messagesPerField.existsError("password")}
@@ -42,8 +41,7 @@ export default function LoginUpdatePassword(props: PageProps<Extract<KcContext, 
           type="password"
           fullWidth
           InputProps={{
-            autoComplete: "new-password",
-            "aria-invalid": messagesPerField.existsError("password-confirm")
+            autoComplete: "new-password"
           }}
           errorText={messagesPerField.get("password-confirm")}
           error={messagesPerField.existsError("password-confirm")}

@@ -29,8 +29,7 @@ export default function LoginResetPassword(props: PageProps<Extract<KcContext, {
           type="text"
           fullWidth
           InputProps={{
-            autoComplete: "on",
-            "aria-invalid": messagesPerField.existsError("username")
+            autoComplete: "on"
           }}
           errorText={messagesPerField.get("username")}
           error={messagesPerField.existsError("username")}
