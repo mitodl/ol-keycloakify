@@ -40,6 +40,17 @@ export default function UserProfileFormFields(
 
   const emailValue = formFieldStates.find(state => state.attribute.name === "email")?.valueOrValues
 
+  // Prefill the address login-username.ftl stored for an email with no account. This has
+  // to run here, after useUserProfileForm's effect subscribes to form state: dispatched
+  // from a field component's effect, which runs first, the update never reached React
+  // state and the field stayed empty until another field changed. Runs once, on mount.
+  useEffect(() => {
+    const storedEmail = sessionStorage.getItem("email")
+    if (storedEmail && emailValue === "") {
+      dispatchFormAction({ action: "update", name: "email", valueOrValues: storedEmail })
+    }
+  }, [])
+
   useEffect(() => {
     if (typeof emailValue === "string") {
       onEmailValueChange?.(emailValue)
@@ -392,20 +403,12 @@ const EMAIL_SUGGESTION_DOMAINS = [
 ]
 
 function EmailTag(props: InputFieldByTypeProps & { fieldIndex: number | undefined }) {
-  const { attribute, fieldIndex, dispatchFormAction, valueOrValues, i18n } = props
+  const { attribute, dispatchFormAction, valueOrValues, i18n } = props
 
   const { advancedMsgStr } = i18n
 
-  const [touched, setTouched] = useState(false)
   const [suggestion, setSuggestion] = useState<string | null>(null)
   const [hasBeenBlurred, setHasBeenBlurred] = useState(false)
-
-  const [initialValue, setInitialValue] = useState<string | null>(() => {
-    if (fieldIndex === undefined) {
-      return sessionStorage.getItem("email")
-    }
-    return null
-  })
 
   const checkEmailForSuggestion = () => {
     if (typeof valueOrValues !== "string" || !valueOrValues) {
@@ -421,17 +424,6 @@ function EmailTag(props: InputFieldByTypeProps & { fieldIndex: number | undefine
 
   const orgEmailDetected = typeof valueOrValues === "string" && valueOrValues.trim() && isOrgEmail(valueOrValues)
 
-  useEffect(() => {
-    if (initialValue && !touched) {
-      dispatchFormAction({
-        action: "update",
-        name: attribute.name,
-        valueOrValues: initialValue
-      })
-      setTouched(true)
-    }
-  }, [initialValue, touched, dispatchFormAction, attribute.name])
-
   return (
     <>
       <BaseInputTag
@@ -441,12 +433,6 @@ function EmailTag(props: InputFieldByTypeProps & { fieldIndex: number | undefine
           return value.trim()
         }}
         onBeforeChange={() => {
-          if (!touched) {
-            setTouched(true)
-          }
-          if (initialValue) {
-            setInitialValue(null)
-          }
           if (suggestion) {
             setSuggestion(null)
           }
