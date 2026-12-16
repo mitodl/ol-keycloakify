@@ -40,6 +40,17 @@ export default function UserProfileFormFields(
 
   const emailValue = formFieldStates.find(state => state.attribute.name === "email")?.valueOrValues
 
+  // Prefill the address login-username.ftl stored for an email with no account. This has
+  // to run here, after useUserProfileForm's effect subscribes to form state: dispatched
+  // from a field component's effect, which runs first, the update never reached React
+  // state and the field stayed empty until another field changed. Runs once, on mount.
+  useEffect(() => {
+    const storedEmail = sessionStorage.getItem("email")
+    if (storedEmail && emailValue === "") {
+      dispatchFormAction({ action: "update", name: "email", valueOrValues: storedEmail })
+    }
+  }, [])
+
   useEffect(() => {
     if (typeof emailValue === "string") {
       onEmailValueChange?.(emailValue)
@@ -272,7 +283,9 @@ function BaseInputTag(
     <>
       <StyledTextField
         size="medium"
-        id={attribute.name}
+        // Each value of a multivalued attribute needs its own id, or every label points at
+        // the first input and the rest have no accessible name.
+        id={fieldIndex === undefined ? attribute.name : `${attribute.name}-${fieldIndex + 1}`}
         name={attribute.name}
         label={label}
         type={(() => {
@@ -341,8 +354,12 @@ function BaseInputTag(
           }
         }}
         {...Object.fromEntries(Object.entries(attribute.html5DataAnnotations ?? {}).map(([key, value]) => [`data-${key}`, value]))}
+        // smoot-design spreads InputProps onto the wrapper <div>; `error` is what reaches
+        // the <input> as aria-invalid.
+        // An error without a fieldIndex (a server error, or "required" on a multivalued
+        // attribute) applies to every value.
+        error={displayableErrors.some(error => error.fieldIndex === undefined || error.fieldIndex === fieldIndex)}
         InputProps={{
-          "aria-invalid": displayableErrors.length !== 0,
           autoComplete: attribute.autocomplete
         }}
         inputProps={{
@@ -390,20 +407,12 @@ const EMAIL_SUGGESTION_DOMAINS = [
 ]
 
 function EmailTag(props: InputFieldByTypeProps & { fieldIndex: number | undefined }) {
-  const { attribute, fieldIndex, dispatchFormAction, valueOrValues, i18n } = props
+  const { attribute, dispatchFormAction, valueOrValues, i18n } = props
 
   const { advancedMsgStr } = i18n
 
-  const [touched, setTouched] = useState(false)
   const [suggestion, setSuggestion] = useState<string | null>(null)
   const [hasBeenBlurred, setHasBeenBlurred] = useState(false)
-
-  const [initialValue, setInitialValue] = useState<string | null>(() => {
-    if (fieldIndex === undefined) {
-      return sessionStorage.getItem("email")
-    }
-    return null
-  })
 
   const checkEmailForSuggestion = () => {
     if (typeof valueOrValues !== "string" || !valueOrValues) {
@@ -419,17 +428,6 @@ function EmailTag(props: InputFieldByTypeProps & { fieldIndex: number | undefine
 
   const orgEmailDetected = typeof valueOrValues === "string" && valueOrValues.trim() && isOrgEmail(valueOrValues)
 
-  useEffect(() => {
-    if (initialValue && !touched) {
-      dispatchFormAction({
-        action: "update",
-        name: attribute.name,
-        valueOrValues: initialValue
-      })
-      setTouched(true)
-    }
-  }, [initialValue, touched, dispatchFormAction, attribute.name])
-
   return (
     <>
       <BaseInputTag
@@ -439,12 +437,6 @@ function EmailTag(props: InputFieldByTypeProps & { fieldIndex: number | undefine
           return value.trim()
         }}
         onBeforeChange={() => {
-          if (!touched) {
-            setTouched(true)
-          }
-          if (initialValue) {
-            setInitialValue(null)
-          }
           if (suggestion) {
             setSuggestion(null)
           }
@@ -632,110 +624,116 @@ function InputTagSelects(props: InputFieldByTypeProps) {
 }
 
 function TextareaTag(props: InputFieldByTypeProps) {
-  const { attribute, dispatchFormAction, displayableErrors, valueOrValues } = props
+  const { attribute, dispatchFormAction, displayableErrors, label, valueOrValues } = props
 
   assert(typeof valueOrValues === "string")
 
   const value = valueOrValues
 
   return (
-    <textarea
-      id={attribute.name}
-      name={attribute.name}
-      aria-invalid={displayableErrors.length !== 0}
-      disabled={attribute.readOnly}
-      cols={attribute.annotations.inputTypeCols === undefined ? undefined : parseInt(`${attribute.annotations.inputTypeCols}`, 10)}
-      rows={attribute.annotations.inputTypeRows === undefined ? undefined : parseInt(`${attribute.annotations.inputTypeRows}`, 10)}
-      maxLength={attribute.annotations.inputTypeMaxlength === undefined ? undefined : parseInt(`${attribute.annotations.inputTypeMaxlength}`, 10)}
-      value={value}
-      onChange={event =>
-        dispatchFormAction({
-          action: "update",
-          name: attribute.name,
-          valueOrValues: event.target.value
-        })
-      }
-      onBlur={() =>
-        dispatchFormAction({
-          action: "focus lost",
-          name: attribute.name,
-          fieldIndex: undefined
-        })
-      }
-    />
+    <>
+      <Label htmlFor={attribute.name}>{label}</Label>
+      <textarea
+        id={attribute.name}
+        name={attribute.name}
+        aria-invalid={displayableErrors.length !== 0}
+        disabled={attribute.readOnly}
+        cols={attribute.annotations.inputTypeCols === undefined ? undefined : parseInt(`${attribute.annotations.inputTypeCols}`, 10)}
+        rows={attribute.annotations.inputTypeRows === undefined ? undefined : parseInt(`${attribute.annotations.inputTypeRows}`, 10)}
+        maxLength={attribute.annotations.inputTypeMaxlength === undefined ? undefined : parseInt(`${attribute.annotations.inputTypeMaxlength}`, 10)}
+        value={value}
+        onChange={event =>
+          dispatchFormAction({
+            action: "update",
+            name: attribute.name,
+            valueOrValues: event.target.value
+          })
+        }
+        onBlur={() =>
+          dispatchFormAction({
+            action: "focus lost",
+            name: attribute.name,
+            fieldIndex: undefined
+          })
+        }
+      />
+    </>
   )
 }
 
 function SelectTag(props: InputFieldByTypeProps) {
-  const { attribute, dispatchFormAction, displayableErrors, i18n, valueOrValues } = props
+  const { attribute, dispatchFormAction, displayableErrors, i18n, label, valueOrValues } = props
 
   const isMultiple = attribute.annotations.inputType === "multiselect"
 
   return (
-    <select
-      id={attribute.name}
-      name={attribute.name}
-      aria-invalid={displayableErrors.length !== 0}
-      disabled={attribute.readOnly}
-      multiple={isMultiple}
-      size={attribute.annotations.inputTypeSize === undefined ? undefined : parseInt(`${attribute.annotations.inputTypeSize}`, 10)}
-      value={valueOrValues}
-      onChange={event =>
-        dispatchFormAction({
-          action: "update",
-          name: attribute.name,
-          valueOrValues: (() => {
-            if (isMultiple) {
-              return Array.from(event.target.selectedOptions).map(option => option.value)
+    <>
+      <Label htmlFor={attribute.name}>{label}</Label>
+      <select
+        id={attribute.name}
+        name={attribute.name}
+        aria-invalid={displayableErrors.length !== 0}
+        disabled={attribute.readOnly}
+        multiple={isMultiple}
+        size={attribute.annotations.inputTypeSize === undefined ? undefined : parseInt(`${attribute.annotations.inputTypeSize}`, 10)}
+        value={valueOrValues}
+        onChange={event =>
+          dispatchFormAction({
+            action: "update",
+            name: attribute.name,
+            valueOrValues: (() => {
+              if (isMultiple) {
+                return Array.from(event.target.selectedOptions).map(option => option.value)
+              }
+
+              return event.target.value
+            })()
+          })
+        }
+        onBlur={() =>
+          dispatchFormAction({
+            action: "focus lost",
+            name: attribute.name,
+            fieldIndex: undefined
+          })
+        }
+      >
+        {!isMultiple && <option value=""></option>}
+        {(() => {
+          const options = (() => {
+            walk: {
+              const { inputOptionsFromValidation } = attribute.annotations
+
+              if (inputOptionsFromValidation === undefined) {
+                break walk
+              }
+
+              assert(typeof inputOptionsFromValidation === "string")
+
+              const validator = (attribute.validators as Record<string, { options?: string[] }>)[inputOptionsFromValidation]
+
+              if (validator === undefined) {
+                break walk
+              }
+
+              if (validator.options === undefined) {
+                break walk
+              }
+
+              return validator.options
             }
 
-            return event.target.value
+            return attribute.validators.options?.options ?? []
           })()
-        })
-      }
-      onBlur={() =>
-        dispatchFormAction({
-          action: "focus lost",
-          name: attribute.name,
-          fieldIndex: undefined
-        })
-      }
-    >
-      {!isMultiple && <option value=""></option>}
-      {(() => {
-        const options = (() => {
-          walk: {
-            const { inputOptionsFromValidation } = attribute.annotations
 
-            if (inputOptionsFromValidation === undefined) {
-              break walk
-            }
-
-            assert(typeof inputOptionsFromValidation === "string")
-
-            const validator = (attribute.validators as Record<string, { options?: string[] }>)[inputOptionsFromValidation]
-
-            if (validator === undefined) {
-              break walk
-            }
-
-            if (validator.options === undefined) {
-              break walk
-            }
-
-            return validator.options
-          }
-
-          return attribute.validators.options?.options ?? []
-        })()
-
-        return options.map(option => (
-          <option key={option} value={option}>
-            {inputLabel(i18n, attribute, option)}
-          </option>
-        ))
-      })()}
-    </select>
+          return options.map(option => (
+            <option key={option} value={option}>
+              {inputLabel(i18n, attribute, option)}
+            </option>
+          ))
+        })()}
+      </select>
+    </>
   )
 }
 

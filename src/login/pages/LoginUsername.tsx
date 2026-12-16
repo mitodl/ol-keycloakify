@@ -153,8 +153,7 @@ export default function LoginUsername(props: PageProps<Extract<KcContext, { page
                     fullWidth
                     InputProps={{
                       autoFocus: true,
-                      autoComplete: "username",
-                      "aria-invalid": messagesPerField.existsError("username") || emailInvalid
+                      autoComplete: "username"
                     }}
                     inputProps={{
                       ref: inputRef,

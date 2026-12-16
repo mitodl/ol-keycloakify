@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite"
+import { expect } from "storybook/test"
 import { createKcPageStory } from "../KcPageStory"
 
 const { KcPageStory } = createKcPageStory({ pageId: "info.ftl" })
@@ -11,6 +12,13 @@ const meta = {
 export default meta
 
 type Story = StoryObj<typeof meta>
+
+/**
+ * keycloakify's info.ftl mock sets `actionUri` and `client.baseUrl`, which an action
+ * token opened from an email never has. Clearing them (an undefined override deletes the
+ * key) is what lets these stories reach the home URL fallback, or show no link at all.
+ */
+const withNoClientSession = { actionUri: undefined, client: { baseUrl: undefined } }
 
 export const Default: Story = {
   render: () => <KcPageStory />
@@ -26,6 +34,7 @@ export const EmailUpdated: Story = {
   render: () => (
     <KcPageStory
       kcContext={{
+        ...withNoClientSession,
         messageHeader: "Email updated",
         message: {
           type: "success",
@@ -33,7 +42,12 @@ export const EmailUpdated: Story = {
         }
       }}
     />
-  )
+  ),
+  play: async ({ canvas }) => {
+    await expect(await canvas.findByRole("heading", { name: "Email updated" })).toBeVisible()
+    await expect(canvas.getByText("The account email has been successfully updated to someone@example.com.")).toBeVisible()
+    await expect(canvas.getByRole("link", { name: "Back to MIT Learn" })).toHaveAttribute("href", "https://learn.mit.edu/")
+  }
 }
 
 /** Keycloak knows where the reader came from, so its own link wins. */
@@ -45,7 +59,11 @@ export const WithAPageRedirect: Story = {
         pageRedirectUri: "https://learn.mit.edu/dashboard"
       }}
     />
-  )
+  ),
+  play: async ({ canvas }) => {
+    await expect(await canvas.findByRole("link", { name: "Back to Application" })).toHaveAttribute("href", "https://learn.mit.edu/dashboard")
+    await expect(canvas.queryByRole("link", { name: "Back to MIT Learn" })).toBeNull()
+  }
 }
 
 /**
@@ -56,6 +74,7 @@ export const WithNoHomeUrlConfigured: Story = {
   render: () => (
     <KcPageStory
       kcContext={{
+        ...withNoClientSession,
         messageHeader: "Email updated",
         message: {
           type: "success",
@@ -64,7 +83,11 @@ export const WithNoHomeUrlConfigured: Story = {
         olSettings: { homeUrl: "#", termsOfServiceUrl: "https://learn.mit.edu/terms" }
       }}
     />
-  )
+  ),
+  play: async ({ canvas, canvasElement }) => {
+    await expect(await canvas.findByRole("heading", { name: "Email updated" })).toBeVisible()
+    await expect(canvasElement.querySelector("#backToApplication")).toBeNull()
+  }
 }
 
 /** Mid-sequence: the flow asks for no exit, so neither link is offered. */
@@ -76,5 +99,9 @@ export const WithSkipLink: Story = {
         skipLink: true
       }}
     />
-  )
+  ),
+  play: async ({ canvas, canvasElement }) => {
+    await expect(await canvas.findByText("Continue in the other window.", { selector: "p" })).toBeVisible()
+    await expect(canvasElement.querySelector("#backToApplication")).toBeNull()
+  }
 }

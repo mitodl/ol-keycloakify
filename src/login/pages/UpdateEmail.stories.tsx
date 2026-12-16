@@ -1,5 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite"
+import { expect } from "storybook/test"
 import { createKcPageStory } from "../KcPageStory"
+import { getSubmissions } from "../storySubmissions"
 
 const { KcPageStory } = createKcPageStory({ pageId: "update-email.ftl" })
 
@@ -13,7 +15,20 @@ export default meta
 type Story = StoryObj<typeof meta>
 
 export const Default: Story = {
-  render: () => <KcPageStory />
+  render: () => <KcPageStory kcContext={{ url: { loginAction: "/mock-login-action" } }} />,
+  play: async ({ canvas, userEvent }) => {
+    await expect(await canvas.findByRole("heading", { name: "Update your email" })).toBeVisible()
+    const email = canvas.getByLabelText("Email")
+    await userEvent.clear(email)
+    await userEvent.type(email, "changed@example.com")
+    await userEvent.tab()
+    await expect(canvas.queryByRole("button", { name: "Cancel" })).toBeNull()
+    await userEvent.click(canvas.getByRole("button", { name: "Next" }))
+
+    const [submission] = getSubmissions()
+    await expect(submission.action).toBe("/mock-login-action")
+    await expect(submission.fields.get("email")).toBe("changed@example.com")
+  }
 }
 
 /**
@@ -35,5 +50,9 @@ export const WithAppInitiatedAction: Story = {
         isAppInitiatedAction: true
       }}
     />
-  )
+  ),
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(await canvas.findByRole("button", { name: "Cancel" }))
+    await expect(getSubmissions()[0].fields.get("cancel-aia")).toBe("true")
+  }
 }

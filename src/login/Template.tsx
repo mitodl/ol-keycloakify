@@ -3,7 +3,7 @@ import Typography from "@mui/material/Typography"
 import { kcSanitize } from "keycloakify/lib/kcSanitize"
 import { useInitialize } from "keycloakify/login/Template.useInitialize"
 import type { TemplateProps } from "keycloakify/login/TemplateProps"
-import { useEffect } from "react"
+import { type ElementType, useEffect } from "react"
 import { Alert, FooterLink, Info, Link } from "./components/Elements"
 import Logos from "./components/Logos"
 import type { I18n } from "./i18n"
@@ -40,7 +40,8 @@ const Header = styled.header(({ theme }) => ({
   }
 }))
 
-const Title = styled(Typography)(({ theme }) => ({
+// Typography's `component` prop is lost from the type when it goes through styled().
+const Title = styled(Typography)<{ component: ElementType }>(({ theme }) => ({
   fontWeight: theme.typography.fontWeightBold
 }))
 
@@ -99,14 +100,14 @@ export default function Template(props: TemplateProps<KcContext, I18n>) {
               <Alert severity={message.type}>{kcSanitize(message.summary)}</Alert>
             </div>
           )}
-          {(() => {
-            const node = (
-              <Title id="kc-page-title" variant="h4">
-                {headerNode}
-              </Title>
-            )
-            return node
-          })()}
+          {/* smoot-design's theme renders the h4 variant as a <span>, which leaves the page
+              without a heading for screen readers to land on. LoginPassword passes an empty
+              header when it has no name to greet, and an empty heading is its own violation. */}
+          {headerNode ? (
+            <Title id="kc-page-title" variant="h4" component="h1">
+              {headerNode}
+            </Title>
+          ) : null}
         </Header>
         <Content id="kc-content">
           <div id="kc-content-wrapper">

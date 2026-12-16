@@ -65,8 +65,7 @@ export default function Login(props: PageProps<Extract<KcContext, { pageId: "log
                     InputProps={{
                       defaultValue: login.username ?? "",
                       autoFocus: true,
-                      autoComplete: "username",
-                      "aria-invalid": messagesPerField.existsError("username")
+                      autoComplete: "username"
                     }}
                     errorText={messagesPerField.getFirstError("username")}
                     error={messagesPerField.existsError("username")}
@@ -80,8 +79,7 @@ export default function Login(props: PageProps<Extract<KcContext, { pageId: "log
                   type="password"
                   fullWidth
                   InputProps={{
-                    autoComplete: "current-password",
-                    "aria-invalid": messagesPerField.existsError("password")
+                    autoComplete: "current-password"
                   }}
                   errorText={messagesPerField.getFirstError("password")}
                   error={messagesPerField.existsError("password")}

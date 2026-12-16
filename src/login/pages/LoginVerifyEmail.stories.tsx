@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite"
+import { expect } from "storybook/test"
 import { createKcPageStory } from "../KcPageStory"
 
 const { KcPageStory } = createKcPageStory({ pageId: "login-verify-email.ftl" })
@@ -30,7 +31,12 @@ export const Default: Story = {
         }
       }}
     />
-  )
+  ),
+  play: async ({ canvas }) => {
+    await expect(await canvas.findByText("A verification email has been sent to: john.doe@gmail.com")).toBeVisible()
+    await expect(canvas.queryByRole("alert")).toBeNull()
+    await expect(canvas.getByRole("link", { name: "MIT Learn Customer Support Center" })).toHaveAttribute("href", "mailto:mitlearn-support@mit.edu")
+  }
 }
 
 /**
@@ -80,7 +86,10 @@ export const WithErrorMessage: Story = {
         }
       }}
     />
-  )
+  ),
+  play: async ({ canvas }) => {
+    await expect(await canvas.findByRole("alert")).toHaveTextContent("There was an error verifying your email. Please try again.")
+  }
 }
 
 /**

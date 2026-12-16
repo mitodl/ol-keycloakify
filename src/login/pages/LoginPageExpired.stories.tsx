@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite"
+import { expect } from "storybook/test"
 import { createKcPageStory } from "../KcPageStory"
 
 const { KcPageStory } = createKcPageStory({ pageId: "login-page-expired.ftl" })
@@ -36,5 +37,12 @@ export const WithErrorMessage: Story = {
         }
       }}
     />
-  )
+  ),
+  play: async ({ canvas }) => {
+    await expect(await canvas.findByRole("heading", { name: "Page has expired" })).toBeVisible()
+    await expect(canvas.getByRole("alert")).toHaveTextContent("An error occurred while processing your session.")
+    const [restart, resume] = canvas.getAllByRole("link", { name: "Click here" })
+    await expect(restart).toHaveAttribute("href", "/mock-restart-flow")
+    await expect(resume).toHaveAttribute("href", "/mock-continue-login")
+  }
 }

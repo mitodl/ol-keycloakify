@@ -1,5 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite"
+import { expect } from "storybook/test"
 import { createKcPageStory } from "../KcPageStory"
+import { getSubmissions } from "../storySubmissions"
 
 const { KcPageStory } = createKcPageStory({ pageId: "login-password.ftl" })
 
@@ -32,7 +34,24 @@ export const WithUserFullname: Story = {
         }
       }}
     />
-  )
+  ),
+  play: async ({ canvas, userEvent }) => {
+    await expect(await canvas.findByRole("heading", { name: "Hello, First Last!" })).toBeVisible()
+    await expect(canvas.getByRole("link", { name: "Reset password?" })).toHaveAttribute("href", "/mock-reset-password")
+
+    const password = canvas.getByLabelText("Password")
+    await userEvent.type(password, "hunter22")
+    await expect(password).toHaveAttribute("type", "password")
+    await userEvent.click(canvas.getByRole("button", { name: "Show password" }))
+    await expect(password).toHaveAttribute("type", "text")
+
+    const next = canvas.getByRole("button", { name: "Next" })
+    await userEvent.click(next)
+    const [submission] = getSubmissions()
+    await expect(submission.action).toBe("/mock-login")
+    await expect(submission.fields.get("password")).toBe("hunter22")
+    await expect(next).toBeDisabled()
+  }
 }
 
 /**
@@ -58,7 +77,11 @@ export const WithPasswordError: Story = {
         }
       }}
     />
-  )
+  ),
+  play: async ({ canvas }) => {
+    await expect(await canvas.findByLabelText("Password")).toHaveAttribute("aria-invalid", "true")
+    await expect(canvas.getByText(/The password you have entered is incorrect/)).toBeVisible()
+  }
 }
 
 export const WithPasswordGlobalError: Story = {
@@ -78,7 +101,10 @@ export const WithPasswordGlobalError: Story = {
         }
       }}
     />
-  )
+  ),
+  play: async ({ canvas }) => {
+    await expect(await canvas.findByRole("alert")).toHaveTextContent(/The password you have entered is incorrect/)
+  }
 }
 
 /**
@@ -103,5 +129,9 @@ export const WithoutResetPasswordOption: Story = {
         }
       }}
     />
-  )
+  ),
+  play: async ({ canvas }) => {
+    await expect(await canvas.findByLabelText("Password")).toBeVisible()
+    await expect(canvas.queryByRole("link", { name: "Reset password?" })).toBeNull()
+  }
 }

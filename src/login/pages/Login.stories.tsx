@@ -1,5 +1,7 @@
 import type { StoryObj } from "@storybook/react-vite"
+import { expect } from "storybook/test"
 import { createKcPageStory } from "../KcPageStory"
+import { getSubmissions } from "../storySubmissions"
 
 const { KcPageStory } = createKcPageStory({ pageId: "login.ftl" })
 
@@ -13,7 +15,22 @@ export default meta
 type Story = StoryObj<typeof meta>
 
 export const Default: Story = {
-  render: () => <KcPageStory />
+  render: () => <KcPageStory />,
+  play: async ({ canvas, userEvent }) => {
+    await expect(await canvas.findByRole("heading", { name: "Enter your email to start." })).toBeVisible()
+    await expect(canvas.getByRole("link", { name: "Reset password?" })).toBeVisible()
+
+    await userEvent.type(canvas.getByLabelText("Email"), "user@example.com")
+    await userEvent.type(canvas.getByLabelText("Password"), "hunter22")
+    const submit = canvas.getByRole("button", { name: "Next" })
+    await userEvent.click(submit)
+
+    const [submission] = getSubmissions()
+    await expect(submission.fields.get("username")).toBe("user@example.com")
+    await expect(submission.fields.get("password")).toBe("hunter22")
+    // Disabled after the first click so a double click cannot post the form twice.
+    await expect(submit).toBeDisabled()
+  }
 }
 
 export const WithGreeting: Story = {
@@ -28,7 +45,10 @@ export const WithGreeting: Story = {
         }
       }}
     />
-  )
+  ),
+  play: async ({ canvas }) => {
+    await expect(await canvas.findByRole("heading", { name: "Hello, First Last!" })).toBeVisible()
+  }
 }
 
 export const WithNeedsPassword: Story = {
@@ -36,13 +56,19 @@ export const WithNeedsPassword: Story = {
     <KcPageStory
       kcContext={{
         realm: { resetPasswordAllowed: true },
+        url: { loginResetCredentialsUrl: "/mock-reset-credentials" },
         loginAttempt: {
           userFullname: "First Last",
           needsPassword: true
         }
       }}
     />
-  )
+  ),
+  play: async ({ canvas }) => {
+    await expect(await canvas.findByText("Password required.")).toBeVisible()
+    await expect(canvas.getByRole("link", { name: "Create Password" })).toHaveAttribute("href", "/mock-reset-credentials")
+    await expect(canvas.queryByLabelText("Password")).toBeNull()
+  }
 }
 
 export const WithNeedsPasswordNoReset: Story = {
@@ -56,7 +82,11 @@ export const WithNeedsPasswordNoReset: Story = {
         }
       }}
     />
-  )
+  ),
+  play: async ({ canvas }) => {
+    await expect(await canvas.findByText(/Unable to log you in/)).toBeVisible()
+    await expect(canvas.queryByRole("link", { name: "Create Password" })).toBeNull()
+  }
 }
 
 export const WithInvalidCredential: Story = {
@@ -82,7 +112,15 @@ export const WithInvalidCredential: Story = {
         }
       }}
     />
-  )
+  ),
+  play: async ({ canvas }) => {
+    const username = await canvas.findByLabelText("Email")
+    await expect(username).toHaveValue("johndoe")
+    await expect(username).toHaveAttribute("aria-invalid", "true")
+    await expect(canvas.getByLabelText("Password")).toHaveAttribute("aria-invalid", "true")
+    // The mock attaches the error to both fields, so it shows under each.
+    await expect(canvas.getAllByText(/The password you have entered is incorrect/)).toHaveLength(2)
+  }
 }
 
 export const WithoutRegistration: Story = {
@@ -112,7 +150,11 @@ export const WithoutPasswordReset: Story = {
         realm: { resetPasswordAllowed: false }
       }}
     />
-  )
+  ),
+  play: async ({ canvas }) => {
+    await expect(await canvas.findByLabelText("Password")).toBeVisible()
+    await expect(canvas.queryByRole("link", { name: "Reset password?" })).toBeNull()
+  }
 }
 
 export const WithEmailAsUsername: Story = {
@@ -122,7 +164,10 @@ export const WithEmailAsUsername: Story = {
         realm: { loginWithEmailAllowed: false }
       }}
     />
-  )
+  ),
+  play: async ({ canvas }) => {
+    await expect(await canvas.findByLabelText("Username")).toBeVisible()
+  }
 }
 
 export const WithPresetUsername: Story = {
@@ -132,7 +177,10 @@ export const WithPresetUsername: Story = {
         login: { username: "max.mustermann@mail.com" }
       }}
     />
-  )
+  ),
+  play: async ({ canvas }) => {
+    await expect(await canvas.findByLabelText("Email")).toHaveValue("max.mustermann@mail.com")
+  }
 }
 
 export const WithUsernameHidden: Story = {
@@ -145,7 +193,16 @@ export const WithUsernameHidden: Story = {
         }
       }}
     />
-  )
+  ),
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.type(await canvas.findByLabelText("Password"), "hunter22")
+    await expect(canvas.queryByLabelText("Email")).toBeNull()
+    await userEvent.click(canvas.getByRole("button", { name: "Next" }))
+
+    const [submission] = getSubmissions()
+    await expect(submission.fields.has("username")).toBe(false)
+    await expect(submission.fields.get("password")).toBe("hunter22")
+  }
 }
 
 export const WithUsernameHiddenPasswordError: Story = {
@@ -167,7 +224,13 @@ export const WithUsernameHiddenPasswordError: Story = {
         }
       }}
     />
-  )
+  ),
+  play: async ({ canvas }) => {
+    await expect(await canvas.findByLabelText("Password")).toHaveAttribute("aria-invalid", "true")
+    // The page-level alert is suppressed when the field carries the error, so it shows once.
+    await expect(canvas.getAllByText(/The password you have entered is incorrect/)).toHaveLength(1)
+    await expect(canvas.queryByRole("alert")).toBeNull()
+  }
 }
 
 export const WithImmutablePresetUsername: Story = {
@@ -185,7 +248,11 @@ export const WithImmutablePresetUsername: Story = {
         }
       }}
     />
-  )
+  ),
+  play: async ({ canvas }) => {
+    await expect(await canvas.findByRole("alert")).toHaveTextContent("Please re-authenticate to continue")
+    await expect(canvas.queryByLabelText("Email")).toBeNull()
+  }
 }
 
 export const WithoutPasswordField: Story = {
@@ -195,7 +262,12 @@ export const WithoutPasswordField: Story = {
         realm: { password: false }
       }}
     />
-  )
+  ),
+  play: async ({ canvas }) => {
+    await expect(await canvas.findByRole("heading")).toBeVisible()
+    await expect(canvas.queryByRole("textbox")).toBeNull()
+    await expect(canvas.queryByRole("button", { name: "Next" })).toBeNull()
+  }
 }
 
 export const WithErrorMessage: Story = {
@@ -208,7 +280,10 @@ export const WithErrorMessage: Story = {
         }
       }}
     />
-  )
+  ),
+  play: async ({ canvas }) => {
+    await expect(await canvas.findByRole("alert")).toHaveTextContent("The time allotted for the connection has elapsed.")
+  }
 }
 
 export const WithSocialProviders: Story = {
@@ -335,7 +410,12 @@ export const WithOneSocialProvider: Story = {
         }
       }}
     />
-  )
+  ),
+  play: async ({ canvas }) => {
+    const touchstone = await canvas.findByRole("link", { name: /Use Touchstone@MIT/ })
+    await expect(touchstone).toHaveAttribute("href", expect.stringContaining("/broker/touchstone-idp/login"))
+    await expect(canvas.getByRole("img", { name: "MIT Logo" })).toBeVisible()
+  }
 }
 
 export const WithTwoSocialProviders: Story = {
@@ -378,7 +458,12 @@ export const WithNoSocialProviders: Story = {
         }
       }}
     />
-  )
+  ),
+  play: async ({ canvas }) => {
+    await expect(await canvas.findByLabelText("Password")).toBeVisible()
+    // No "or" separator without a provider below it.
+    await expect(canvas.queryByText("or")).toBeNull()
+  }
 }
 
 export const WithSocialProvidersAndWithoutRememberMe: Story = {
