@@ -90,7 +90,7 @@
   "resolutions": {
     "@mitodl/smoot-design/zod": "^4.6.6",
     "dompurify": "^3.5.0",
-    "jsx-email/postcss": "8.5.34",
+    "jsx-email/postcss": "8.5.35",
     "jsx-email/react-router-dom": "7.18.7",
     "jsx-email/vite": "8.4.2",
     "node-gyp/undici": "^8.14.1",
