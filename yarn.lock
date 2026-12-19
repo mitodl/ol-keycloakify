@@ -2034,25 +2034,25 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@posthog/browser-common@npm:^0.16.4":
-  version: 0.16.4
-  resolution: "@posthog/browser-common@npm:0.16.4"
+"@posthog/browser-common@npm:^0.16.14":
+  version: 0.16.14
+  resolution: "@posthog/browser-common@npm:0.16.14"
   dependencies:
-    "@posthog/core": "npm:^1.73.0"
-    "@posthog/types": "npm:^1.428.2"
+    "@posthog/core": "npm:^1.74.0"
+    "@posthog/types": "npm:^1.430.2"
     dompurify: "npm:^3.5.0"
     fflate: "npm:^0.4.8"
     preact: "npm:^10.29.3"
-  checksum: 10c0/c74eff4bd9cfdf2571f3a503ec1822b52a13ff481a4cb3f44585bec61da0f68bc27d2c37ce48d27a30e0446aba133566be06705af07eb809567cfcf5d9a9f173
+  checksum: 10c0/bbf4b185f77b64240d04b7c25de0a0dc124de8a612a09c43dfada6af2aae927fa8787b8ac699f52c107c4917555991a2c4dbe7f9cdc9ef4b11f8895fc2f6f4a7
   languageName: node
   linkType: hard
 
-"@posthog/core@npm:^1.73.0, @posthog/core@npm:^1.73.1":
-  version: 1.73.1
-  resolution: "@posthog/core@npm:1.73.1"
+"@posthog/core@npm:^1.74.0":
+  version: 1.74.0
+  resolution: "@posthog/core@npm:1.74.0"
   dependencies:
-    "@posthog/types": "npm:^1.428.2"
-  checksum: 10c0/a3969dd1905abdfef33c714bc502e53fb0a227ba85a5d7a1c1f5c7154c6a028087bdfabbb025cc2be0bd2f61be5744794daef50a216367eed41135f8658899f9
+    "@posthog/types": "npm:^1.430.2"
+  checksum: 10c0/1c6bef5b05eb585de34396fc296bd7073081362412c4f75cb20d5e42937acf3879ed2950dbfce3af9d84e601b7f776b5aa2e19634ee78bc606dcb97cefc8e736
   languageName: node
   linkType: hard
 
@@ -2070,10 +2070,10 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@posthog/types@npm:^1.428.2":
-  version: 1.428.2
-  resolution: "@posthog/types@npm:1.428.2"
-  checksum: 10c0/0566d50a9f2bfab71b4992ab25267a36eada6d18320858ab083eb57b8811798f5ab79f9c0b330c72f38e5b6e9ec4973899b155dd2a034aa776a3a11fd73a4cff
+"@posthog/types@npm:^1.430.2":
+  version: 1.430.2
+  resolution: "@posthog/types@npm:1.430.2"
+  checksum: 10c0/aac4fe0301826bbf7b9cc33471c5d42057a6569f098a5dce5ca032ab55c377e83be0b1a1db0a447e1130b96b93b9eee5f2e6d62f969a87e5772ca43fd46c210e
   languageName: node
   linkType: hard
 
@@ -7439,17 +7439,16 @@ __metadata:
   linkType: hard
 
 "posthog-js@npm:^1":
-  version: 1.458.9
-  resolution: "posthog-js@npm:1.458.9"
+  version: 1.467.1
+  resolution: "posthog-js@npm:1.467.1"
   dependencies:
-    "@posthog/browser-common": "npm:^0.16.4"
-    "@posthog/core": "npm:^1.73.1"
-    "@posthog/types": "npm:^1.428.2"
+    "@posthog/browser-common": "npm:^0.16.14"
+    "@posthog/core": "npm:^1.74.0"
+    "@posthog/types": "npm:^1.430.2"
     core-js: "npm:^3.49.0"
     dompurify: "npm:^3.5.0"
     fflate: "npm:^0.4.8"
     preact: "npm:^10.29.3"
-    query-selector-shadow-dom: "npm:^1.0.1"
     web-vitals: "npm:^6.2.1"
     web-vitals-soft-navs: "npm:web-vitals@6.2.1"
   peerDependencies:
@@ -7460,7 +7459,7 @@ __metadata:
       optional: true
     react:
       optional: true
-  checksum: 10c0/c620ca3f3e66653e008e8ba2da85a79c705d5bb92700237f8a4f4ec5e93b1d8d6e7440babe600206e2ba31f5d339bc5239a94c32f2491861b10067454e960408
+  checksum: 10c0/1d9ed3c413758e0fb385ca1247c8cdb30aa2587411586876ab63b67429cadc4fb904349acce86c27021b16ecd1d0b931fdc621969563207a67cac5c4a849e738
   languageName: node
   linkType: hard
 
@@ -7533,13 +7532,6 @@ __metadata:
   version: 1.0.0
   resolution: "quansync@npm:1.0.0"
   checksum: 10c0/076542634399a0cc46078baab6b31acee7a88c5a435234345f645aedaa42bc6a63836e655fb39b1b21a83c98ec86a4b73ec5e2b2d6f3fdc22711eeeff9463253
-  languageName: node
-  linkType: hard
-
-"query-selector-shadow-dom@npm:^1.0.1":
-  version: 1.0.1
-  resolution: "query-selector-shadow-dom@npm:1.0.1"
-  checksum: 10c0/f36de03f170ff1da69c3eecfa7f8b01e450a46dd266c921e17f36076ec59862eee00179489f30cb17c118bb56e868436578c01ea66f671fb358750d6ae474125
   languageName: node
   linkType: hard
 
