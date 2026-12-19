@@ -6955,8 +6955,8 @@ __metadata:
   linkType: hard
 
 "oidc-spa@npm:~10.2.17":
-  version: 10.2.19
-  resolution: "oidc-spa@npm:10.2.19"
+  version: 10.2.21
+  resolution: "oidc-spa@npm:10.2.21"
   peerDependencies:
     "@angular/common": "*"
     "@angular/core": "*"
@@ -6986,7 +6986,7 @@ __metadata:
       optional: true
     rxjs:
       optional: true
-  checksum: 10c0/51a8b12fc67dc8b8ab33c5aa65d50e632ebfc2389a2adb5654170bf4b8778a16d7c92ee58714e10fd791292d04df97a2facbee19848a34dc4cfe5994760893fd
+  checksum: 10c0/08a46398c57c4b36e393b6fa23062b6ca9c9619515d3750726986c176a5feb46571c7ecfd83b5c927c6353b2d050613c64dc6e70e93ca283a2595d438a84d909
   languageName: node
   linkType: hard
 
