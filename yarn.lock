@@ -1253,8 +1253,8 @@ __metadata:
   linkType: hard
 
 "@mitodl/smoot-design@npm:^6.33.1":
-  version: 6.44.2
-  resolution: "@mitodl/smoot-design@npm:6.44.2"
+  version: 6.46.0
+  resolution: "@mitodl/smoot-design@npm:6.46.0"
   dependencies:
     "@ai-sdk/react": "npm:1.2.12"
     "@emotion/cache": "npm:^11.14.0"
@@ -1279,7 +1279,7 @@ __metadata:
     "@remixicon/react": ^4.2.0
     react: ^18 || ^19
     react-dom: ^18 || ^19
-  checksum: 10c0/bf1daf06c34ed05681bc0b6aa3de31220be04c8c1420508c1c4b10cae45acaaad1ca1336f065df5de266f3c090410c812c9f39415dc139c2c5dd39c628be0152
+  checksum: 10c0/4607fba4b5351a018c22c4aefaa0c4e3b5fddc506124a6209db6e1d8322605dd56c93ffcfdd57d8bd21915805304316622528416b7f8811bd8068897077bca81
   languageName: node
   linkType: hard
 
